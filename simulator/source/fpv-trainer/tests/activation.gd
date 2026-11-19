@@ -1,0 +1,28 @@
+extends SceneTree
+class OtherPC extends "res://activation.gd":
+	func machine_id() -> String: return "a-different-computer"
+func _initialize() -> void: call_deferred("run")
+func run() -> void:
+	var license_ = load("res://activation.gd").new()
+	if FileAccess.file_exists(license_.PATH): DirAccess.remove_absolute(ProjectSettings.globalize_path(license_.PATH))
+	assert(not license_.is_active())
+	var app = load("res://main.tscn").instantiate()
+	root.add_child(app)
+	app.set_physics_process(false)
+	assert(not app.start_flight(false))
+	assert(not license_.activate("wrong"))
+	assert(license_.activate(load("res://owner_settings.gd").ACTIVATION_KEY))
+	assert(license_.is_active())
+	assert(load("res://activation.gd").new().is_active())
+	assert(not OtherPC.new().is_active())
+	var owner = load("res://owner_settings.gd")
+	assert(owner.SPLASH_SECONDS>0 and owner.START_FULLSCREEN is bool and not owner.GOD_MODE_LABEL.is_empty())
+	assert(app.start_flight(false))
+	app.show_splash()
+	app.update_splash(owner.SPLASH_SECONDS*0.4)
+	assert(is_equal_approx(app.splash_remaining,owner.SPLASH_SECONDS*0.6))
+	app.update_splash(owner.SPLASH_SECONDS*0.6+0.01)
+	assert(app.splash_remaining==0)
+	app.leave_flight()
+	print("PASS: 11 activation, flight gate, restart, machine binding and owner-setting checks")
+	quit()
